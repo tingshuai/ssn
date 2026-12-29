@@ -1,0 +1,88 @@
+{
+  "profiles": [
+    {
+      "profile_id": "k1kmnors",
+      "profile_no": "531999",
+      "name": "VertexIP 实测 1229-2003 A"
+    },
+    {
+      "profile_id": "k1kmnovs",
+      "profile_no": "532000",
+      "name": "VertexIP 实测 1229-2003 B"
+    },
+    {
+      "profile_id": "k1kmnp04",
+      "profile_no": "532001",
+      "name": "VertexIP 实测 1229-2003 C"
+    }
+  ],
+  "events": [
+    {
+      "event": "started",
+      "profile_id": "k1kmnors",
+      "at": "2026-12-29T20:03:37.489732+08:00"
+    },
+    {
+      "event": "started",
+      "profile_id": "k1kmnovs",
+      "at": "2026-12-29T20:03:43.994500+08:00"
+    },
+    {
+      "event": "started",
+      "profile_id": "k1kmnp04",
+      "at": "2026-12-29T20:03:49.843786+08:00"
+    },
+    {
+      "event": "restart_stopped",
+      "profile_id": "k1kmnors",
+      "at": "2026-12-29T20:05:25.838977+08:00"
+    },
+    {
+      "event": "restarted",
+      "profile_id": "k1kmnors",
+      "at": "2026-12-29T20:05:32.217226+08:00"
+    },
+    {
+      "event": "stopped",
+      "profile_id": "k1kmnors"
+    },
+    {
+      "event": "stopped",
+      "profile_id": "k1kmnovs"
+    },
+    {
+      "event": "stopped",
+      "profile_id": "k1kmnp04"
+    },
+    {
+      "event": "delete_temporary_profiles",
+      "profile_ids": [
+        "k1kmnors",
+        "k1kmnovs",
+        "k1kmnp04"
+      ],
+      "at": "2026-12-29T20:06:33.526171+08:00",
+      "result": {
+        "code": -1,
+        "msg": "[] is being used by other users and cannot be deleted"
+      }
+    }
+  ],
+  "final_browser_status": [
+    {
+      "profile_id": "k1kmnors",
+      "profile_no": "531999",
+      "status": "Inactive"
+    },
+    {
+      "profile_id": "k1kmnovs",
+      "profile_no": "532000",
+      "status": "Inactive"
+    },
+    {
+      "profile_id": "k1kmnp04",
+      "profile_no": "532001",
+      "status": "Inactive"
+    }
+  ]
+}

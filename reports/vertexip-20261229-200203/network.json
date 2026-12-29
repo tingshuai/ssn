@@ -1,0 +1,412 @@
+{
+  "started_at": "2026-12-29T20:02:03.214539+08:00",
+  "proxy_host": "auto.vertexip.cn",
+  "proxy_port": 10063,
+  "credential_reference": "proxy-vertexip-test-4be8fca8f48e37fd",
+  "method": "Every request runs in a separate curl process, with the exact same gateway, port and credentials; TLS verification enabled. No refresh URL or session changes.",
+  "batches": [
+    {
+      "scheme": "http",
+      "mode": "sequential",
+      "requested": 8,
+      "success_count": 8,
+      "unique_ip_count": 8,
+      "ips": [
+        "99.10.96.35",
+        "35.147.103.65",
+        "71.204.88.120",
+        "173.40.167.165",
+        "173.189.80.68",
+        "67.171.246.28",
+        "45.31.151.145",
+        "209.216.163.11"
+      ],
+      "rows": [
+        {
+          "index": 1,
+          "started_unix": 1798545723.214646,
+          "finished_unix": 1798545725.190233,
+          "ip": "99.10.96.35",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 2,
+          "started_unix": 1798545725.190252,
+          "finished_unix": 1798545727.2439082,
+          "ip": "35.147.103.65",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 3,
+          "started_unix": 1798545727.2439392,
+          "finished_unix": 1798545728.7438378,
+          "ip": "71.204.88.120",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 4,
+          "started_unix": 1798545728.743859,
+          "finished_unix": 1798545730.686667,
+          "ip": "173.40.167.165",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 5,
+          "started_unix": 1798545730.6866848,
+          "finished_unix": 1798545733.3610392,
+          "ip": "173.189.80.68",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 6,
+          "started_unix": 1798545733.361061,
+          "finished_unix": 1798545735.378392,
+          "ip": "67.171.246.28",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 7,
+          "started_unix": 1798545735.378411,
+          "finished_unix": 1798545737.370486,
+          "ip": "45.31.151.145",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 8,
+          "started_unix": 1798545737.370522,
+          "finished_unix": 1798545738.7674072,
+          "ip": "209.216.163.11",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "scheme": "http",
+      "mode": "concurrent",
+      "requested": 8,
+      "success_count": 8,
+      "unique_ip_count": 8,
+      "ips": [
+        "68.175.37.213",
+        "67.7.9.243",
+        "98.24.155.221",
+        "73.122.136.99",
+        "35.144.137.60",
+        "24.208.133.150",
+        "24.90.250.98",
+        "104.8.8.130"
+      ],
+      "rows": [
+        {
+          "index": 1,
+          "started_unix": 1798545738.777185,
+          "finished_unix": 1798545740.3517618,
+          "ip": "68.175.37.213",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 2,
+          "started_unix": 1798545738.777312,
+          "finished_unix": 1798545740.308296,
+          "ip": "67.7.9.243",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 3,
+          "started_unix": 1798545738.777259,
+          "finished_unix": 1798545740.625162,
+          "ip": "98.24.155.221",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 4,
+          "started_unix": 1798545738.777217,
+          "finished_unix": 1798545740.331399,
+          "ip": "73.122.136.99",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 5,
+          "started_unix": 1798545738.7773702,
+          "finished_unix": 1798545740.624704,
+          "ip": "35.144.137.60",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 6,
+          "started_unix": 1798545738.777448,
+          "finished_unix": 1798545740.36043,
+          "ip": "24.208.133.150",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 7,
+          "started_unix": 1798545738.7774038,
+          "finished_unix": 1798545740.6248782,
+          "ip": "24.90.250.98",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 8,
+          "started_unix": 1798545738.777108,
+          "finished_unix": 1798545742.6214578,
+          "ip": "104.8.8.130",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        }
+      ],
+      "launch_spread_seconds": 0.0003399848937988281,
+      "all_requests_overlapped": true
+    },
+    {
+      "scheme": "socks5h",
+      "mode": "sequential",
+      "requested": 8,
+      "success_count": 8,
+      "unique_ip_count": 8,
+      "ips": [
+        "72.211.4.189",
+        "108.41.136.120",
+        "66.44.29.110",
+        "35.138.151.149",
+        "9.138.67.72",
+        "50.127.34.248",
+        "174.52.17.67",
+        "76.36.185.155"
+      ],
+      "rows": [
+        {
+          "index": 1,
+          "started_unix": 1798545742.6235032,
+          "finished_unix": 1798545745.150746,
+          "ip": "72.211.4.189",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 2,
+          "started_unix": 1798545745.1507661,
+          "finished_unix": 1798545746.912689,
+          "ip": "108.41.136.120",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 3,
+          "started_unix": 1798545746.912708,
+          "finished_unix": 1798545748.7297542,
+          "ip": "66.44.29.110",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 4,
+          "started_unix": 1798545748.729772,
+          "finished_unix": 1798545753.766803,
+          "ip": "35.138.151.149",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 5,
+          "started_unix": 1798545753.7668211,
+          "finished_unix": 1798545755.70847,
+          "ip": "9.138.67.72",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 6,
+          "started_unix": 1798545755.708491,
+          "finished_unix": 1798545757.632778,
+          "ip": "50.127.34.248",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 7,
+          "started_unix": 1798545757.6328,
+          "finished_unix": 1798545759.224194,
+          "ip": "174.52.17.67",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 8,
+          "started_unix": 1798545759.224225,
+          "finished_unix": 1798545761.59328,
+          "ip": "76.36.185.155",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "scheme": "socks5h",
+      "mode": "concurrent",
+      "requested": 8,
+      "success_count": 8,
+      "unique_ip_count": 8,
+      "ips": [
+        "38.34.135.128",
+        "24.161.206.153",
+        "50.48.149.35",
+        "174.50.7.150",
+        "73.32.220.55",
+        "73.206.134.157",
+        "68.119.84.91",
+        "24.218.119.96"
+      ],
+      "rows": [
+        {
+          "index": 1,
+          "started_unix": 1798545761.59696,
+          "finished_unix": 1798545763.800371,
+          "ip": "38.34.135.128",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 2,
+          "started_unix": 1798545761.597069,
+          "finished_unix": 1798545763.557813,
+          "ip": "24.161.206.153",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 3,
+          "started_unix": 1798545761.5974689,
+          "finished_unix": 1798545763.3943748,
+          "ip": "50.48.149.35",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 4,
+          "started_unix": 1798545761.597257,
+          "finished_unix": 1798545763.418463,
+          "ip": "174.50.7.150",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 5,
+          "started_unix": 1798545761.597172,
+          "finished_unix": 1798545763.199001,
+          "ip": "73.32.220.55",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 6,
+          "started_unix": 1798545761.608022,
+          "finished_unix": 1798545763.258661,
+          "ip": "73.206.134.157",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 7,
+          "started_unix": 1798545761.602659,
+          "finished_unix": 1798545763.419749,
+          "ip": "68.119.84.91",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        },
+        {
+          "index": 8,
+          "started_unix": 1798545761.5968242,
+          "finished_unix": 1798545763.3054972,
+          "ip": "24.218.119.96",
+          "success": true,
+          "returncode": 0,
+          "http_status": "200",
+          "error": ""
+        }
+      ],
+      "launch_spread_seconds": 0.011197805404663086,
+      "all_requests_overlapped": true
+    }
+  ],
+  "finished_at": "2026-12-29T20:02:43.802744+08:00",
+  "credentials_unchanged": true,
+  "credential_scope": "VertexIP auto.vertexip.cn:10063 US proxy connection/rotation/concurrency testing and related AdsPower verification, as authorized in this chat."
+}

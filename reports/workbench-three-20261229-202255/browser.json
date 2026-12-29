@@ -1,0 +1,87 @@
+{
+  "started_at": "2026-12-29T12:22:55.714Z",
+  "method": "Headed AdsPower profiles, all using the exact same HTTP proxy, port and credentials. Actual top-level HTTPS navigation with cache disabled. Profiles navigate concurrently in each round. Later navigations may reuse an existing browser connection.",
+  "profiles": [
+    {
+      "profile_id": "k1kmo68f",
+      "profile_no": "532002",
+      "name": "SSN-50133C2191F4",
+      "product": "Chrome/158.0.8127.37",
+      "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36"
+    },
+    {
+      "profile_id": "k1kmo6dx",
+      "profile_no": "532003",
+      "name": "SSN-06E01C9408F9",
+      "product": "Chrome/158.0.8127.37",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "profile_id": "k1kmo6jy",
+      "profile_no": "532004",
+      "name": "SSN-8A325FACF147",
+      "product": "Chrome/158.0.8127.37",
+      "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "success_count": 3,
+      "unique_ip_count": 3,
+      "rows": [
+        {
+          "profile_id": "k1kmo68f",
+          "profile_no": "532002",
+          "round": 1,
+          "started_unix_ms": 1798546980260,
+          "finished_unix_ms": 1798546982942,
+          "url": "https://api.ipify.org/?format=json&probe=adspower-1798546980259-k1kmo68f-1",
+          "ip": "47.148.195.241",
+          "success": true,
+          "http_status": 200,
+          "from_disk_cache": false,
+          "response_protocol": "h2",
+          "connection_id": 1248,
+          "connection_reused": false,
+          "screenshot": "workbench-532002-round-1.png"
+        },
+        {
+          "profile_id": "k1kmo6dx",
+          "profile_no": "532003",
+          "round": 1,
+          "started_unix_ms": 1798546980260,
+          "finished_unix_ms": 1798546982724,
+          "url": "https://api.ipify.org/?format=json&probe=adspower-1798546980260-k1kmo6dx-1",
+          "ip": "68.8.182.179",
+          "success": true,
+          "http_status": 200,
+          "from_disk_cache": false,
+          "response_protocol": "h2",
+          "connection_id": 490,
+          "connection_reused": false,
+          "screenshot": "workbench-532003-round-1.png"
+        },
+        {
+          "profile_id": "k1kmo6jy",
+          "profile_no": "532004",
+          "round": 1,
+          "started_unix_ms": 1798546980260,
+          "finished_unix_ms": 1798546983441,
+          "url": "https://api.ipify.org/?format=json&probe=adspower-1798546980260-k1kmo6jy-1",
+          "ip": "153.66.109.42",
+          "success": true,
+          "http_status": 200,
+          "from_disk_cache": false,
+          "response_protocol": "h2",
+          "connection_id": 1200,
+          "connection_reused": false,
+          "screenshot": "workbench-532004-round-1.png"
+        }
+      ],
+      "launch_spread_ms": 0,
+      "all_requests_overlapped": true
+    }
+  ],
+  "finished_at": "2026-12-29T12:23:03.610Z"
+}

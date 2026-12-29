@@ -1,0 +1,41 @@
+{
+  "started_at": "2026-12-29T12:05:32.526Z",
+  "method": "Headed AdsPower profiles, all using the exact same HTTP proxy, port and credentials. Actual top-level HTTPS navigation with cache disabled. Profiles navigate concurrently in each round. Later navigations may reuse an existing browser connection.",
+  "profiles": [
+    {
+      "profile_id": "k1kmnors",
+      "profile_no": "531999",
+      "name": "VertexIP 实测 1229-2003 A",
+      "product": "Chrome/158.0.8127.37",
+      "userAgent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "success_count": 1,
+      "unique_ip_count": 1,
+      "rows": [
+        {
+          "profile_id": "k1kmnors",
+          "profile_no": "531999",
+          "round": 1,
+          "started_unix_ms": 1798545933376,
+          "finished_unix_ms": 1798545936303,
+          "url": "https://api.ipify.org/?format=json&probe=adspower-1798545933376-k1kmnors-1",
+          "ip": "76.38.209.10",
+          "success": true,
+          "http_status": 200,
+          "from_disk_cache": false,
+          "response_protocol": "h2",
+          "connection_id": 113,
+          "connection_reused": false,
+          "screenshot": "restart-531999-round-1.png"
+        }
+      ],
+      "launch_spread_ms": 0,
+      "all_requests_overlapped": true
+    }
+  ],
+  "finished_at": "2026-12-29T12:05:36.393Z"
+}

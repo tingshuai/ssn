@@ -1,0 +1,116 @@
+{
+  "created_through": "Workbench UI create-and-launch button clicked three times",
+  "proxy_host": "auto.vertexip.cn",
+  "proxy_port": 10063,
+  "protocol": "http",
+  "profiles": [
+    {
+      "task_id": 2,
+      "name": "SSN-50133C2191F4",
+      "profile_id": "k1kmo68f",
+      "profile_no": "532002",
+      "state": "done",
+      "task_proxy_matches": true,
+      "profile_proxy_fields": [
+        "proxy_soft",
+        "proxy_type",
+        "proxy_host",
+        "proxy_port",
+        "proxy_user",
+        "proxy_password",
+        "proxy_url"
+      ],
+      "profile_metadata_keys": [
+        "name",
+        "created_time",
+        "ip",
+        "ip_country",
+        "fbcc_proxy_acc_id",
+        "ipchecker",
+        "platform_account",
+        "group_id",
+        "group_name",
+        "remark",
+        "last_open_time",
+        "platform",
+        "category_id",
+        "profile_tags",
+        "profile_no",
+        "profile_id"
+      ],
+      "adspower_proxy_matches": true
+    },
+    {
+      "task_id": 3,
+      "name": "SSN-06E01C9408F9",
+      "profile_id": "k1kmo6dx",
+      "profile_no": "532003",
+      "state": "done",
+      "task_proxy_matches": true,
+      "profile_proxy_fields": [
+        "proxy_soft",
+        "proxy_type",
+        "proxy_host",
+        "proxy_port",
+        "proxy_user",
+        "proxy_password",
+        "proxy_url"
+      ],
+      "profile_metadata_keys": [
+        "name",
+        "created_time",
+        "ip",
+        "ip_country",
+        "fbcc_proxy_acc_id",
+        "ipchecker",
+        "platform_account",
+        "group_id",
+        "group_name",
+        "remark",
+        "last_open_time",
+        "platform",
+        "category_id",
+        "profile_tags",
+        "profile_no",
+        "profile_id"
+      ],
+      "adspower_proxy_matches": true
+    },
+    {
+      "task_id": 4,
+      "name": "SSN-8A325FACF147",
+      "profile_id": "k1kmo6jy",
+      "profile_no": "532004",
+      "state": "done",
+      "task_proxy_matches": true,
+      "profile_proxy_fields": [
+        "proxy_soft",
+        "proxy_type",
+        "proxy_host",
+        "proxy_port",
+        "proxy_user",
+        "proxy_password",
+        "proxy_url"
+      ],
+      "profile_metadata_keys": [
+        "name",
+        "created_time",
+        "ip",
+        "ip_country",
+        "fbcc_proxy_acc_id",
+        "ipchecker",
+        "platform_account",
+        "group_id",
+        "group_name",
+        "remark",
+        "last_open_time",
+        "platform",
+        "category_id",
+        "profile_tags",
+        "profile_no",
+        "profile_id"
+      ],
+      "adspower_proxy_matches": true
+    }
+  ]
+}

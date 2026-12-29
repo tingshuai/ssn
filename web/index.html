@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>序窗 · 窗口工作台</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+    <script defer src="/imports.js"></script>
+    <script defer src="/data.js"></script>
+    <script defer src="/ein.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="icon-upload" viewBox="0 0 24 24">
+          <path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>
+        </symbol>
+        <symbol id="icon-folder" viewBox="0 0 24 24">
+          <path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 9h18l-2 10H5L3 9Z"/>
+        </symbol>
+        <symbol id="icon-box" viewBox="0 0 24 24">
+          <path d="m3 7 9-4 9 4v10l-9 4-9-4Zm0 0 9 4 9-4m-9 4v10M7.5 5l9 4v4"/>
+        </symbol>
+        <symbol id="icon-idcard" viewBox="0 0 24 24">
+          <rect x="2" y="4.5" width="20" height="15" rx="2.5"/>
+          <circle cx="8.2" cy="10.2" r="2"/><path d="M5 16c.5-3 6-3 6.5 0M14 9h5m-5 4h4"/>
+        </symbol>
+        <symbol id="icon-grid" viewBox="0 0 24 24">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+        </symbol>
+        <symbol id="icon-layers" viewBox="0 0 24 24">
+          <path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+        </symbol>
+        <symbol id="icon-sliders" viewBox="0 0 24 24">
+          <path d="M4 6h5m5 0h6M4 12h10m4 0h2M4 18h2m4 0h10" />
+          <circle cx="11" cy="6" r="2" />
+          <circle cx="16" cy="12" r="2" />
+          <circle cx="8" cy="18" r="2" />
+        </symbol>
+        <symbol id="icon-db" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5.5" rx="8" ry="3" />
+          <path d="M4 5.5v6c0 4 16 4 16 0v-6M4 11.5v6c0 4 16 4 16 0v-6" />
+        </symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24">
+          <path d="M5 12h14m-5-5 5 5-5 5" />
+        </symbol>
+        <symbol id="icon-play" viewBox="0 0 24 24">
+          <path d="m8 4 12 8-12 8z" />
+        </symbol>
+        <symbol id="icon-link" viewBox="0 0 24 24">
+          <path
+            d="m10 14 4-4m-6 2-2 2a3.5 3.5 0 0 0 5 5l3-3m2-4 2-2a3.5 3.5 0 0 0-5-5l-3 3"
+          />
+        </symbol>
+        <symbol id="icon-network" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <ellipse cx="12" cy="12" rx="4" ry="9" />
+          <path d="M3 12h18" />
+        </symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5" />
+        </symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 3 3 5-6" />
+        </symbol>
+        <symbol id="icon-alert" viewBox="0 0 24 24">
+          <path
+            d="m10.5 4-8 14a1.3 1.3 0 0 0 1.2 2h16.6a1.3 1.3 0 0 0 1.1-2l-8-14a1.7 1.7 0 0 0-2.9 0zM12 9v4m0 3v.2"
+          />
+        </symbol>
+        <symbol id="icon-x" viewBox="0 0 24 24">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </symbol>
+        <symbol id="icon-edit" viewBox="0 0 24 24">
+          <path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4" />
+        </symbol>
+        <symbol id="icon-window" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 9h18M6 6.5h.1m2.5 0h.1" />
+        </symbol>
+        <symbol id="icon-chev" viewBox="0 0 24 24">
+          <path d="m9 6 6 6-6 6" />
+        </symbol>
+        <symbol id="icon-refresh" viewBox="0 0 24 24">
+          <path
+            d="M20 5v5h-5M4 19v-5h5M5 9a7.5 7.5 0 0 1 13-3l2 3M4 15l2 3a7.5 7.5 0 0 0 13-3"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/icon.svg" width="41" height="41" alt="" />
+        <div><b>序窗</b><small>WINDOW DESK</small></div>
+      </div>
+      <nav aria-label="工作区导航">
+        <button class="nav-item active" data-view="desk" aria-label="任务工作台" aria-current="page">
+          <svg><use href="#icon-grid" /></svg><span>任务工作台</span>
+        </button>
+        <button class="nav-item" data-view="imports" aria-label="文档导入">
+          <svg><use href="#icon-folder" /></svg><span>文档导入</span>
+        </button>
+        <button class="nav-item" data-view="data" aria-label="文档数据">
+          <svg><use href="#icon-db" /></svg><span>文档数据</span>
+        </button>
+        <button class="nav-item" data-view="records" aria-label="窗口记录">
+          <svg><use href="#icon-layers" /></svg><span>窗口记录</span>
+        </button>
+        <button class="nav-item" id="nav-settings" aria-label="工作区设置">
+          <svg><use href="#icon-sliders" /></svg><span>工作区设置</span>
+        </button>
+      </nav>
+      <div class="storage">
+        <span class="storage-icon"
+          ><svg><use href="#icon-db" /></svg
+        ></span>
+        <div>本地数据库<small>SQLite · 本机存储</small></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="crumb">
+          <span class="crumb-mark"></span>本机工作区
+          <span class="slash">/</span> <b id="crumb-view">任务工作台</b>
+        </div>
+        <button id="health" class="health">
+          <i></i><span>检测连接中</span>
+        </button>
+      </header>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h1 id="page-title">任务工作台</h1>
+            <p id="page-sub">管理 AdsPower 窗口、代理配置与启动任务。</p>
+          </div>
+          <div class="date" id="date"></div>
+        </div>
+        <section class="dashboard-only">
+          <div class="launch-grid">
+            <article class="hero">
+              <div class="blueprint" aria-hidden="true">
+                <div class="sheet back"></div>
+                <div class="sheet middle"></div>
+                <div class="sheet front">
+                  <div class="sheet-bar"><i></i><i></i><i></i></div>
+                  <span class="diagram-cross"></span><b></b><em></em>
+                </div>
+              </div>
+              <div class="hero-info">
+                <div class="hero-label">
+                  <span class="signal"><i></i><i></i><i></i></span>新窗口代理
+                </div>
+                <div id="proxy-mode" class="hero-number">—</div>
+                <div class="hero-caption" id="hero-caption">
+                  正在读取代理配置
+                </div>
+                <button id="launch" class="launch" disabled>
+                  <svg><use href="#icon-play" /></svg
+                  ><span>创建并启动窗口</span>
+                </button>
+              </div>
+            </article>
+            <article class="config-card panel">
+              <div class="card-head">
+                <h2>启动配置</h2>
+                <button id="configure" class="text-btn">
+                  <svg><use href="#icon-edit" /></svg>编辑
+                </button>
+              </div>
+              <div class="config-row">
+                <div class="config-icon">
+                  <svg><use href="#icon-network" /></svg>
+                </div>
+                <div>
+                  <small
+                    >代理入口 <b id="protocol" class="protocol">—</b></small
+                  >
+                  <p id="proxy-host" class="mono">尚未配置</p>
+                </div>
+              </div>
+              <div class="config-row">
+                <div class="config-icon">
+                  <svg><use href="#icon-link" /></svg>
+                </div>
+                <div>
+                  <small>窗口启动页</small>
+                  <p id="target" class="mono">默认启动页</p>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="metrics panel">
+            <div class="metric">
+              <span class="metric-icon mint"
+                ><svg><use href="#icon-layers" /></svg
+              ></span>
+              <div><small>全部任务</small><b id="count-total">0</b></div>
+            </div>
+            <div class="metric">
+              <span class="metric-icon blue"
+                ><svg><use href="#icon-check" /></svg
+              ></span>
+              <div><small>已成功启动</small><b id="count-done">0</b></div>
+            </div>
+            <div class="metric">
+              <span class="metric-icon amber"
+                ><svg><use href="#icon-alert" /></svg
+              ></span>
+              <div><small>待处理异常</small><b id="count-errors">0</b></div>
+            </div>
+          </div>
+        </section>
+        <section id="import-section" aria-labelledby="import-title">
+          <div class="import-heading">
+            <h2 id="import-title">文档导入</h2>
+            <a id="history-link" href="#imports">导入记录 <span aria-hidden="true">›</span></a>
+            <span id="import-format" hidden>.xls / .xlsx · 单个文件上限 32 MB</span>
+          </div>
+          <div class="upload-grid">
+            <article class="upload-card shipment" data-kind="fedex" aria-labelledby="fedex-title">
+              <div class="upload-intro">
+                <span class="file-icon"><svg><use href="#icon-box" /></svg></span>
+                <div><h3 id="fedex-title">FedEx 运单</h3><p>收货信息、包裹明细与申报价值</p></div>
+              </div>
+              <div class="upload-controls">
+                <input type="file" accept=".xls,.xlsx" hidden />
+                <button class="upload-button"><svg><use href="#icon-upload" /></svg>上传运单</button>
+                <span>或将 Excel 文件拖到这里</span>
+              </div>
+              <div class="upload-result" role="status" hidden></div>
+            </article>
+            <article class="upload-card identity" data-kind="hissn" aria-labelledby="hissn-title">
+              <div class="upload-intro">
+                <span class="file-icon"><svg><use href="#icon-idcard" /></svg></span>
+                <div><h3 id="hissn-title">HISSN 资料</h3><p>姓名、地址、SSN 与出生日期</p></div>
+              </div>
+              <div class="upload-controls">
+                <input type="file" accept=".xls,.xlsx" hidden />
+                <button class="upload-button"><svg><use href="#icon-upload" /></svg>上传资料</button>
+                <span>或将 Excel 文件拖到这里</span>
+              </div>
+              <div class="upload-result" role="status" hidden></div>
+            </article>
+          </div>
+        </section>
+        <section id="import-history" class="panel ledger" aria-labelledby="history-title" hidden>
+          <div class="ledger-head">
+            <div class="ledger-title"><h2 id="history-title">导入记录</h2><span id="import-count" class="count">0</span></div>
+            <button id="reload-imports" class="text-btn"><svg><use href="#icon-refresh" /></svg>刷新</button>
+          </div>
+          <div id="history-table" class="table-wrap" hidden>
+            <table>
+              <thead><tr><th>文件名</th><th>文档类型</th><th>数据行数</th><th>导入时间</th><th><span class="sr">操作</span></th></tr></thead>
+              <tbody id="history-rows"></tbody>
+            </table>
+          </div>
+          <div id="imports-empty" class="empty" role="status">
+            <span><svg><use href="#icon-folder" /></svg></span><b id="imports-empty-title">正在读取导入记录</b>
+            <p id="imports-empty-hint"></p>
+          </div>
+          <footer id="history-footer" class="list-footer" hidden>
+            <span id="history-total"></span>
+            <div>
+              <button id="history-prev" class="page-btn" aria-label="上一页导入记录">‹</button>
+              <span id="history-pages"></span>
+              <button id="history-next" class="page-btn" aria-label="下一页导入记录">›</button>
+            </div>
+          </footer>
+        </section>
+        <section id="data-browser" class="panel ledger" aria-label="文档数据" hidden>
+          <div class="data-bar">
+            <div class="data-tabs" role="tablist" aria-label="文档类型">
+              <button type="button" role="tab" id="tab-fedex" aria-controls="data-fedex" aria-selected="true" data-tab="fedex">
+                <svg aria-hidden="true"><use href="#icon-box" /></svg>FedEx 运单 <span class="tab-count" aria-hidden="true">—</span>
+              </button>
+              <button type="button" role="tab" id="tab-hissn" aria-controls="data-hissn" aria-selected="false" tabindex="-1" data-tab="hissn">
+                <svg aria-hidden="true"><use href="#icon-idcard" /></svg>HISSN 资料 <span class="tab-count" aria-hidden="true">—</span>
+              </button>
+            </div>
+            <a class="data-import-link" href="#imports">导入文档 <span aria-hidden="true">›</span></a>
+          </div>
+          <div id="ein-actions" class="ein-actions" hidden>
+            <span id="ein-selected" role="status">已选 0 条</span>
+            <button id="ein-execute" class="button primary" disabled>执行所选申请</button>
+            <button id="ein-clear" class="text-btn" disabled>清空选择</button>
+          </div>
+          <div id="data-fedex" class="data-panel" role="tabpanel" aria-labelledby="tab-fedex" hidden></div>
+          <div id="data-hissn" class="data-panel" role="tabpanel" aria-labelledby="tab-hissn" hidden></div>
+        </section>
+        <template id="data-panel-layout">
+          <div class="data-message empty" role="status"></div>
+          <div class="data-scroll table-wrap" role="region" tabindex="0" hidden></div>
+          <footer class="data-footer" hidden>
+            <div class="data-summary">
+              <span class="data-range" role="status"></span>
+              <label>每页 <select class="data-size" aria-label="每页条数">
+                <option value="5">5 条</option><option value="10">10 条</option><option value="20" selected>20 条</option>
+                <option value="50">50 条</option><option value="100">100 条</option>
+              </select></label>
+            </div>
+            <form class="data-pager" aria-label="数据分页">
+              <button type="button" class="data-prev" aria-label="上一页">‹ 上一页</button>
+              <label>第 <input class="data-page" type="number" min="1" step="1" required inputmode="numeric" aria-label="页码" title="输入页码，按回车或点击跳转" /> /
+                <span class="data-pages"></span> 页</label>
+              <button type="submit" class="data-go" hidden>跳转</button>
+              <button type="button" class="data-next" aria-label="下一页">下一页 ›</button>
+            </form>
+          </footer>
+        </template>
+        <section id="window-ledger" class="panel ledger" aria-labelledby="ledger-title">
+          <div class="ledger-head">
+            <div class="ledger-title">
+              <h2 id="ledger-title">窗口记录</h2>
+              <span id="record-count" class="count">0</span>
+            </div>
+            <div class="filters">
+              <label class="search"
+                ><svg><use href="#icon-search" /></svg
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="搜索名称、编号或代理"
+                  aria-label="搜索窗口记录"
+              /></label>
+              <select id="state-filter" aria-label="筛选任务状态">
+                <option value="">全部状态</option>
+                <option value="done">已启动</option>
+                <option value="queued">排队中</option>
+                <option value="checking">连接中</option>
+                <option value="creating">创建中</option>
+                <option value="starting">启动中</option>
+                <option value="failed">失败</option>
+                <option value="uncertain">待核对</option>
+                <option value="matching">匹配中</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>窗口名称 / 编号</th>
+                  <th>代理入口</th>
+                  <th>任务状态</th>
+                  <th>创建时间</th>
+                  <th><span class="sr">操作</span></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div id="empty" class="empty" hidden>
+            <span
+              ><svg><use href="#icon-window" /></svg></span
+            ><b id="empty-title">还没有窗口记录</b>
+            <p id="empty-hint">
+              创建第一个窗口后，可在这里查看编号和启动结果。
+            </p>
+          </div>
+          <footer class="list-footer">
+            <span id="page-info">共 0 条记录</span>
+            <div>
+              <button id="prev" class="page-btn" aria-label="上一页" disabled>
+                ‹</button
+              ><span id="page-num">1 / 1</span
+              ><button
+                id="next-page"
+                class="page-btn"
+                aria-label="下一页"
+                disabled
+              >
+                ›
+              </button>
+            </div>
+          </footer>
+        </section>
+      </div>
+    </main>
+    <dialog id="import-preview" aria-labelledby="preview-title">
+      <div class="dialog-head">
+        <div><h2 id="preview-title">数据预览</h2><p id="preview-file"></p></div>
+        <button class="close icon-btn" aria-label="关闭数据预览"><svg><use href="#icon-x" /></svg></button>
+      </div>
+      <div class="preview-toolbar" hidden>
+        <label>工作表 <select id="preview-sheet"></select></label><span id="preview-metadata"></span>
+      </div>
+      <p class="preview-message" id="preview-message" role="status"></p>
+      <div id="preview-table" class="table-wrap" tabindex="0" aria-label="数据预览，可横向滚动" hidden>
+        <table><thead><tr id="preview-headers"></tr></thead><tbody id="preview-rows"></tbody></table>
+      </div>
+      <footer class="list-footer" id="preview-footer" hidden>
+        <span id="preview-range"></span>
+        <div>
+          <button id="preview-prev" class="page-btn" aria-label="上一页数据">‹</button>
+          <span id="preview-pages"></span>
+          <button id="preview-next" class="page-btn" aria-label="下一页数据">›</button>
+        </div>
+      </footer>
+    </dialog>
+    <dialog id="ein-settings" aria-labelledby="ein-title">
+      <form id="ein-form">
+        <div class="dialog-head">
+          <h2 id="ein-title">执行 EIN 申请</h2>
+          <button type="button" class="close icon-btn" aria-label="关闭申请设置"><svg><use href="#icon-x" /></svg></button>
+        </div>
+        <div class="dialog-body">
+          <p id="ein-summary"></p>
+          <p class="ein-defaults">个人独资 · 开办新业务 · 纯网络零售 · 五项问题均选 No</p>
+          <p class="ein-defaults">企业名称使用 HISSN 的名和姓，全部大写。成功后保存 EIN 和确认信。</p>
+          <fieldset>
+            <legend>经营信息</legend>
+            <label for="ein-month">开业月份</label><select id="ein-month" name="start_month">
+              <option>January</option><option>February</option><option>March</option><option>April</option>
+              <option>May</option><option>June</option><option>July</option><option>August</option>
+              <option>September</option><option>October</option><option>November</option><option>December</option>
+            </select>
+            <label for="ein-year">开业年份</label><input id="ein-year" name="start_year" inputmode="numeric" pattern="[12][0-9]{3}" maxlength="4" required />
+            <label for="ein-county">County</label><input id="ein-county" name="county" placeholder="留空时按 HISSN 邮编查询实际所在县" maxlength="100" />
+            <label for="ein-role">申请人角色</label><select id="ein-role" name="role">
+              <option value="third_party">受委托第三方</option><option value="owner">经营者本人</option>
+            </select>
+          </fieldset>
+          <fieldset id="ein-designee">
+            <legend>第三方代理人资料</legend>
+            <label for="ein-first">名</label><input id="ein-first" name="designee_first_name" maxlength="35" />
+            <label for="ein-last">姓</label><input id="ein-last" name="designee_last_name" maxlength="35" />
+            <label for="ein-phone">电话</label><input id="ein-phone" name="designee_phone" inputmode="tel" maxlength="32" />
+            <label for="ein-street">街道</label><input id="ein-street" name="designee_street" maxlength="100" />
+            <label for="ein-city">城市</label><input id="ein-city" name="designee_city" maxlength="35" />
+            <label for="ein-state">州</label><input id="ein-state" name="designee_state" maxlength="2" placeholder="例如 HI" />
+            <label for="ein-zip">邮编</label><input id="ein-zip" name="designee_zip" inputmode="numeric" maxlength="10" />
+            <label for="ein-authorization">申请人签署的第三方授权</label><select id="ein-authorization" name="designee_authorized">
+              <option value="">请选择</option><option value="yes">已取得签署授权</option><option value="no">尚未取得签署授权</option>
+            </select>
+            <small>缺少的资料会记录到对应运单行，补充后可继续原关联。</small>
+          </fieldset>
+          <p id="ein-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="dialog-foot"><button type="button" class="button close">取消</button><button id="ein-submit" class="button primary">开始执行</button></div>
+      </form>
+    </dialog>
+    <dialog id="settings">
+      <form id="settings-form">
+        <div class="dialog-head">
+          <h2>工作区设置</h2>
+          <button type="button" class="close icon-btn" aria-label="关闭设置">
+            <svg><use href="#icon-x" /></svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <fieldset>
+            <legend>代理与启动页</legend>
+            <label for="proxy">代理地址</label
+            ><input
+              type="password"
+              autocomplete="new-password"
+              id="proxy"
+              placeholder="主机:端口:用户名:密码"
+              maxlength="4096"
+            /><small id="proxy-hint"></small>
+            <label for="scheme">代理协议</label
+            ><select id="scheme">
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+              <option value="socks5">SOCKS5</option>
+            </select>
+            <label for="url">窗口启动页</label
+            ><input
+              type="url"
+              id="url"
+              placeholder="https://example.com/"
+              maxlength="4096"
+            /><small>留空时使用 AdsPower 默认启动页。</small>
+          </fieldset>
+          <fieldset>
+            <legend>AdsPower 本地连接</legend>
+            <label for="port">本地 API 端口</label>
+            <div class="port-input">
+              <span>127.0.0.1</span
+              ><input type="number" min="1" max="65535" id="port" required />
+            </div>
+            <label for="group-id">环境分组 ID</label>
+            <div class="group-input">
+              <input
+                id="group-id"
+                inputmode="numeric"
+                pattern="[0-9]+"
+                maxlength="32"
+                required
+              /><button type="button" id="load-groups" class="button">
+                选择分组
+              </button>
+            </div>
+            <select
+              id="group-picker"
+              aria-label="选择 AdsPower 环境分组"
+              hidden
+            ></select
+            ><small>使用 AdsPower 中可写入的分组编号。</small>
+            <label for="api-key"
+              >API Key <span>（按客户端设置填写）</span></label
+            ><input
+              type="password"
+              id="api-key"
+              autocomplete="new-password"
+            /><label class="checkbox" id="remove-key-wrap" hidden
+              ><input type="checkbox" id="remove-key" />移除已保存的 API
+              Key</label
+            >
+          </fieldset>
+          <p id="form-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="button close">取消</button
+          ><button class="button primary" id="save">保存配置</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="detail">
+      <div class="dialog-head">
+        <h2>窗口详情</h2>
+        <button class="close icon-btn" aria-label="关闭详情">
+          <svg><use href="#icon-x" /></svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <div class="detail-heading">
+          <div class="detail-icon">
+            <svg><use href="#icon-window" /></svg>
+          </div>
+          <div>
+            <strong class="mono" id="detail-name"></strong>
+            <div id="detail-status"></div>
+          </div>
+        </div>
+        <dl id="detail-data"></dl>
+        <p id="detail-error" class="error" hidden></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="button close">关闭</button
+        ><button id="retry" class="button primary" hidden>重试此任务</button>
+      </div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </body>
+</html>
