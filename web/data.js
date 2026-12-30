@@ -25,7 +25,7 @@ function renderSheetGroup(group, kind) {
   const table = element("table");
   table.setAttribute("aria-label", group.filename + " · " + group.name);
   renderDocumentTable(table.createTHead().insertRow(), table.createTBody(), group, true);
-  if (kind === "fedex" && typeof decorateShipmentTable === "function") decorateShipmentTable(table, group);
+  if (kind === "hissn" && typeof decorateIdentityTable === "function") decorateIdentityTable(table, group);
   block.append(source, table);
   return block;
 }
@@ -90,7 +90,7 @@ async function loadData(kind, page, size, preserveScroll = false) {
 function showDataset() {
   const requested = location.hash.split("/")[1] || readDataPreference("selected");
   selectedDataset = requested === "hissn" ? "hissn" : "fedex";
-  $("#ein-actions").hidden = selectedDataset !== "fedex";
+  $("#ein-actions").hidden = selectedDataset !== "hissn";
   saveDataPreference("selected", selectedDataset);
   for (const tab of dataTabs) {
     const active = tab.dataset.tab === selectedDataset;

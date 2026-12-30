@@ -15,7 +15,7 @@ if [[ "${1:-}" == "--restart" ]] || ! ready; then
     /usr/bin/python3 -m venv "$runtime"
   fi
   if ! /usr/bin/cmp -s "$project_dir/requirements.txt" "$runtime/requirements.txt" ||
-     ! "$runtime/bin/python" -c 'import openpyxl, defusedxml, xlrd, websocket' >/dev/null 2>&1; then
+     ! "$runtime/bin/python" -c 'import openpyxl, defusedxml, xlrd, websocket, pypdf' >/dev/null 2>&1; then
     "$runtime/bin/python" -m pip --disable-pip-version-check install -r "$project_dir/requirements.txt"
     /usr/bin/install -m 600 "$project_dir/requirements.txt" "$runtime/requirements.txt"
   fi
@@ -26,7 +26,7 @@ if [[ "${1:-}" == "--restart" ]] || ! ready; then
       sleep 0.2
     done
   fi
-  for file in server.py workspace.py documents.py adspower.py keychain.py ein.py; do
+  for file in server.py workspace.py documents.py adspower.py keychain.py ein.py confirmations.py; do
     /usr/bin/install -m 600 "$project_dir/$file" "$service_dir/app/$file"
   done
   for file in index.html app.js imports.js data.js ein.js style.css icon.svg; do

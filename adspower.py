@@ -1,6 +1,7 @@
 """AdsPower Local API and recoverable, single-worker profile creation."""
 import json
 import logging
+import re
 import threading
 import time
 from http.client import HTTPException
@@ -10,8 +11,11 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 
 import keychain
 import ein
+import confirmations
 
 CONNECTION_ERROR = "无法连接 AdsPower，请打开客户端并检查本地 API 端口。"
+KERNEL_WAIT_SECONDS = 300
+KERNEL_POLL_SECONDS = 10
 
 
 class AdsError(Exception):
@@ -20,6 +24,19 @@ class AdsError(Exception):
 
 class Indeterminate(AdsError):
     """A request did not return a trustworthy application response."""
+
+
+class KernelInstalling(AdsError):
+    """The existing profile is waiting for the client's kernel installation."""
+
+
+def kernel_installing(message):
+    text = str(message).lower()
+    if any(word in text for word in ("failed", "failure", "cannot", "error", "失败")):
+        return False
+    browser = any(word in text for word in ("sunbrowser", "browser", "kernel", "内核"))
+    pending = re.search(r"\b(?:being installed|being downloaded|installing|downloading)\b", text)
+    return browser and bool(pending or ("正在" in text and any(word in text for word in ("安装", "下载"))))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -68,6 +85,8 @@ class Client:
         if not isinstance(result, dict) or "code" not in result:
             raise Indeterminate("本地 API 响应格式异常，请检查端口。")
         if str(result["code"]) != "0":
+            if kernel_installing(result.get("msg", "")):
+                raise KernelInstalling("AdsPower 正在安装浏览器内核，请等待安装完成。")
             raise AdsError(rejection(result.get("msg", "")))
         return result.get("data") or {}
 
@@ -160,20 +179,33 @@ class Worker:
                 raise Indeterminate("尚未找到同名环境。请在 AdsPower 核对后再次匹配。")
             page += 1
 
-    def start(self, client, profile_id, restore_tabs=False):
-        try:
-            return self.call(client, "/api/v2/browser-profile/start", {
-                "profile_id": profile_id, "last_opened_tabs": "1" if restore_tabs else "0",
-            }, timeout=150)
-        except AdsError as exc:
-            # A timed-out launch or a restart may already have opened the same profile.
+    def start(self, client, profile_id, restore_tabs=False, waiting=None):
+        deadline = None
+        while True:
+            remaining = deadline - time.monotonic() if deadline is not None else 150
+            if remaining <= 0:
+                raise AdsError("浏览器内核安装等待超时，请检查 AdsPower 后重试原环境。")
             try:
-                status = self.call(client, "/api/v1/browser/active?" + urlencode({"user_id": profile_id}))
-                if status.get("status") == "Active":
-                    return status
-            except AdsError:
-                pass
-            raise exc
+                return self.call(client, "/api/v2/browser-profile/start", {
+                    "profile_id": profile_id, "last_opened_tabs": "1" if restore_tabs else "0",
+                }, timeout=min(150, remaining))
+            except KernelInstalling:
+                if deadline is None:
+                    deadline = time.monotonic() + KERNEL_WAIT_SECONDS
+                if waiting:
+                    waiting()
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    time.sleep(min(KERNEL_POLL_SECONDS, remaining))
+            except AdsError as exc:
+                # A timed-out launch or a restart may already have opened the same profile.
+                try:
+                    status = self.call(client, "/api/v1/browser/active?" + urlencode({"user_id": profile_id}))
+                    if status.get("status") == "Active":
+                        return status
+                except AdsError:
+                    pass
+                raise exc
 
     def execute(self, job):
         jid = job["id"]
@@ -220,11 +252,17 @@ class Worker:
                 if not number:
                     raise AdsError("环境已创建，编号尚未同步，请重试此任务。")
                 self.store.mark(jid, "starting", profile_no=str(number))
-            restore_tabs = ein.download_pending(self.store, jid)
-            connection = self.start(client, str(profile_id), restore_tabs=restore_tabs)
+            restore_tabs = ein.download_pending(self.store, jid) or ein.submission_pending(self.store, jid)
+            def waiting():
+                self.store.mark(jid, "waiting_kernel")
+                with self.store.db(True) as db:
+                    db.execute("""UPDATE ein_applications SET step='等待浏览器内核安装',updated=?
+                        WHERE window_id=? AND state='pending' AND submitted_at=''""", (ein.stamp(), jid))
+            connection = self.start(client, str(profile_id), restore_tabs=restore_tabs, waiting=waiting)
             if not restore_tabs:
                 open_start_page(connection, job["url"])
             self.store.mark(jid, "done")
+            ein.resume_environment(self.store, jid)
             ein.run_for_window(self.store, jid, connection)
         except (AdsError, RuntimeError) as exc:
             self.store.mark(jid, failure, str(exc))
@@ -240,5 +278,6 @@ class Worker:
             job = self.store.claim()
             if job:
                 self.execute(job)
-            else:
+            uploaded = confirmations.process_one(self.store)
+            if not job and not uploaded:
                 self.signal.wait(3)

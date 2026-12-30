@@ -15,6 +15,8 @@ from datetime import date, datetime, time, timezone
 from decimal import Decimal, InvalidOperation
 from itertools import chain
 
+import confirmations
+
 MAX_FILE = 32 * 1024 * 1024
 PAGE_SIZE = 20
 
@@ -41,8 +43,8 @@ FIELDS = {
         "weight": ("重量",),
     },
     "hissn": {
-        "first_name": ("名", "名字"),
-        "last_name": ("姓", "姓氏"),
+        "first_name": ("名", "名字", "First name", "first_name"),
+        "last_name": ("姓", "姓氏", "Last name", "last_name", "Surname", "Family name"),
         "street": ("街道", "街道地址"),
         "city": ("城市",),
         "state": ("州", "州/省"),
@@ -50,6 +52,16 @@ FIELDS = {
         "ssn": ("SSN", "社会安全号码", "社会安全号"),
         "birth_date": ("出生日期", "生日"),
     },
+}
+# Keep the original eight-column, headerless layout independent of optional fields.
+OPTIONAL_FIELDS = {"hissn": {"middle_name": ("中间名", "中間名", "Middle name", "middle_name", "Middle initial")}}
+NAME_FIELDS = ("first_name", "middle_name", "last_name")
+NAME_COLUMNS = {
+    "middle_name": "TEXT NOT NULL DEFAULT ''",
+    "original_first_name": "TEXT NOT NULL DEFAULT ''",
+    "original_middle_name": "TEXT NOT NULL DEFAULT ''",
+    "original_last_name": "TEXT NOT NULL DEFAULT ''",
+    "name_revision": "INTEGER NOT NULL DEFAULT 0",
 }
 TABLES = {"fedex": "fedex_shipments", "hissn": "hissn_records"}
 LABELS = {"fedex": "FedEx 运单", "hissn": "HISSN 资料"}
@@ -87,6 +99,8 @@ CREATE TABLE IF NOT EXISTS document_columns (
 """
 for kind, fields in FIELDS.items():
     definitions = ", ".join(f"{key} {NUMERIC.get(key, 'TEXT')}" for key in fields)
+    if kind == "hissn":
+        definitions += ", " + ", ".join(f"{key} {sql}" for key, sql in NAME_COLUMNS.items())
     definitions += ", " + ", ".join(f"{key} {sql}" for key, _, sql in APPLICATION_COLUMNS[kind])
     SCHEMA += f"""
     CREATE TABLE IF NOT EXISTS {TABLES[kind]} (
@@ -105,6 +119,9 @@ CREATE TABLE IF NOT EXISTS ein_applications (
     step TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '', ein TEXT NOT NULL DEFAULT '',
     config_json TEXT NOT NULL DEFAULT '{}', submitted_at TEXT NOT NULL DEFAULT '',
     confirmation_path TEXT NOT NULL DEFAULT '',
+    confirmation_sha256 TEXT NOT NULL DEFAULT '', confirmation_size INTEGER NOT NULL DEFAULT 0,
+    download_job_state TEXT NOT NULL DEFAULT '', uncertainty_scope TEXT NOT NULL DEFAULT '',
+    last_result TEXT NOT NULL DEFAULT '', last_error TEXT NOT NULL DEFAULT '', last_result_at TEXT NOT NULL DEFAULT '',
     created TEXT NOT NULL, updated TEXT NOT NULL,
     UNIQUE(hissn_sheet_id, hissn_source_row), UNIQUE(fedex_sheet_id, fedex_source_row),
     FOREIGN KEY(hissn_sheet_id, hissn_source_row) REFERENCES hissn_records(sheet_id, source_row),
@@ -113,6 +130,17 @@ CREATE TABLE IF NOT EXISTS ein_applications (
 CREATE TABLE IF NOT EXISTS ein_batches (
     request_id TEXT PRIMARY KEY, payload_json TEXT NOT NULL, application_ids_json TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS confirmation_settings (
+    id INTEGER PRIMARY KEY CHECK(id=1), endpoint TEXT NOT NULL DEFAULT '', secret TEXT NOT NULL DEFAULT ''
+);
+INSERT OR IGNORE INTO confirmation_settings(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS confirmation_uploads (
+    application_id INTEGER PRIMARY KEY REFERENCES ein_applications(id),
+    endpoint TEXT NOT NULL DEFAULT '', secret TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'unconfigured', file_id TEXT NOT NULL DEFAULT '',
+    sha256 TEXT NOT NULL, size INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+    next_retry INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '', updated TEXT NOT NULL
+);
 """
 
 
@@ -120,16 +148,35 @@ class DocumentError(ValueError):
     pass
 
 
+class NameConflict(DocumentError):
+    pass
+
+
 def migrate_application_columns(db):
+    existing = {row["name"] for row in db.execute("PRAGMA table_info(hissn_records)")}
+    for key, definition in NAME_COLUMNS.items():
+        if key not in existing:
+            db.execute(f"ALTER TABLE hissn_records ADD COLUMN {key} {definition}")
+            if key.startswith("original_"):
+                source = key.removeprefix("original_")
+                db.execute(f"UPDATE hissn_records SET {key}=COALESCE({source},'')")
     for kind, columns in APPLICATION_COLUMNS.items():
         existing = {row["name"] for row in db.execute(f"PRAGMA table_info({TABLES[kind]})")}
         for key, _, definition in columns:
             if key not in existing:
                 db.execute(f"ALTER TABLE {TABLES[kind]} ADD COLUMN {key} {definition}")
     existing = {row["name"] for row in db.execute("PRAGMA table_info(ein_applications)")}
-    for key, default in (("config_json", "{}"), ("submitted_at", ""), ("confirmation_path", "")):
+    for key, default in (("config_json", "{}"), ("submitted_at", ""), ("confirmation_path", ""),
+                         ("confirmation_sha256", ""), ("download_job_state", ""), ("uncertainty_scope", ""),
+                         ("last_result", ""), ("last_error", ""), ("last_result_at", "")):
         if key not in existing:
             db.execute(f"ALTER TABLE ein_applications ADD COLUMN {key} TEXT NOT NULL DEFAULT '{default}'")
+    if "confirmation_size" not in existing:
+        db.execute("ALTER TABLE ein_applications ADD COLUMN confirmation_size INTEGER NOT NULL DEFAULT 0")
+    db.execute("""UPDATE ein_applications SET uncertainty_scope=CASE WHEN submitted_at<>'' THEN 'submission'
+        ELSE 'environment' END WHERE state='uncertain' AND uncertainty_scope=''""")
+    db.execute("""UPDATE ein_applications SET last_result=CASE WHEN state='succeeded' THEN '成功' ELSE '失败' END,
+        last_error=error,last_result_at=updated WHERE state IN ('succeeded','failed') AND last_result=''""")
 
 
 def normalize(label):
@@ -137,7 +184,8 @@ def normalize(label):
 
 
 def match_columns(kind, cells, row_number):
-    aliases = {normalize(label): key for key, labels in FIELDS[kind].items() for label in labels}
+    all_fields = dict(FIELDS[kind], **OPTIONAL_FIELDS.get(kind, {}))
+    aliases = {normalize(label): key for key, labels in all_fields.items() for label in labels}
     columns = {}
     seen, mapped = set(), set()
     for index, cell in cells.items():
@@ -318,7 +366,8 @@ def stage_sheet(db, kind, sheet_number, name, rows, epoch):
         rows = chain((first,), rows)
     else:
         info = SheetInfo(name, header_row, match_columns(kind, header_cells, header_row))
-    keys = list(FIELDS[kind])
+    optional = OPTIONAL_FIELDS.get(kind, {})
+    keys = [*FIELDS[kind], *optional]
     placeholders = ",".join("?" for _ in range(len(keys) + 3))
 
     def records():
@@ -328,10 +377,11 @@ def stage_sheet(db, kind, sheet_number, name, rows, epoch):
                 if i not in info.columns:
                     raise DocumentError(f"第 {number} 行第 {i + 1} 列有数据但缺少表头，请先补全表头。")
                 key, header = info.columns[i]
-                target = values if key in FIELDS[kind] else extras
+                target = values if key in keys else extras
                 target[key] = cell_value(cell, key, header, number, epoch)
             info.count += 1
-            yield (sheet_number, number, *(values.get(key) for key in keys), json.dumps(extras, ensure_ascii=False))
+            yield (sheet_number, number, *(values.get(key, "" if key in optional else None) for key in keys),
+                   json.dumps(extras, ensure_ascii=False))
 
     db.executemany(f"INSERT INTO pending_rows VALUES({placeholders})", records())
     return info
@@ -361,7 +411,7 @@ def import_file(store, kind, name, content):
             return dict(old, duplicate=True)
         # A connection-private temporary table keeps XML parsing outside the workspace
         # write lock. The window worker can keep claiming tasks during a large import.
-        fields = ",".join(FIELDS[kind])
+        fields = ",".join([*FIELDS[kind], *OPTIONAL_FIELDS.get(kind, {})])
         db.execute(f"""CREATE TEMP TABLE pending_rows (sheet_no INTEGER, source_row INTEGER,
                    {fields}, extra_json, PRIMARY KEY(sheet_no,source_row)) WITHOUT ROWID""")
         try:
@@ -397,8 +447,10 @@ def import_file(store, kind, name, content):
                                   VALUES(?,?,?,?)""", (import_id, sheet.name, sheet.header_row, sheet.count)).lastrowid
             db.executemany("INSERT INTO document_columns(sheet_id,position,field_key,header) VALUES(?,?,?,?)",
                            ((sheet_id, i + 1, key, label) for i, (key, label) in sheet.columns.items()))
-            db.execute(f"""INSERT INTO {TABLES[kind]}(sheet_id,source_row,{fields},extra_json)
-                       SELECT ?,source_row,{fields},extra_json FROM pending_rows WHERE sheet_no=?""", (sheet_id, number))
+            originals = ",original_first_name,original_middle_name,original_last_name" if kind == "hissn" else ""
+            original_values = ",COALESCE(first_name,''),COALESCE(middle_name,''),COALESCE(last_name,'')" if kind == "hissn" else ""
+            db.execute(f"""INSERT INTO {TABLES[kind]}(sheet_id,source_row,{fields},extra_json{originals})
+                       SELECT ?,source_row,{fields},extra_json{original_values} FROM pending_rows WHERE sheet_no=?""", (sheet_id, number))
     return dict(id=import_id, row_count=total, duplicate=False)
 
 
@@ -414,6 +466,14 @@ def unassigned_identity(db):
         ORDER BY i.id DESC,s.id,h.source_row LIMIT 1""").fetchone()
 
 
+def unassigned_shipment(db):
+    return db.execute("""SELECT f.* FROM fedex_shipments f
+        JOIN document_sheets s ON s.id=f.sheet_id JOIN document_imports i ON i.id=s.import_id
+        WHERE f.application_status='' AND NOT EXISTS (SELECT 1 FROM ein_applications a
+            WHERE a.fedex_sheet_id=f.sheet_id AND a.fedex_source_row=f.source_row)
+        ORDER BY i.id DESC,s.id,f.source_row LIMIT 1""").fetchone()
+
+
 def associate_first(store, request_id):
     """Reserve the first unused source rows together and keep retries on that pair."""
     try:
@@ -427,13 +487,7 @@ def associate_first(store, request_id):
         identity = unassigned_identity(db)
         if not identity:
             raise DocumentError("没有尚未关联申请的 HISSN 身份记录。")
-        shipment = db.execute("""SELECT f.sheet_id,f.source_row,f.phone FROM fedex_shipments f
-            JOIN document_sheets s ON s.id=f.sheet_id
-            JOIN document_imports i ON i.id=s.import_id
-            WHERE f.application_status='' AND NOT EXISTS (
-                SELECT 1 FROM ein_applications a WHERE a.fedex_sheet_id=f.sheet_id
-                    AND a.fedex_source_row=f.source_row)
-            ORDER BY i.id DESC,s.id,f.source_row LIMIT 1""").fetchone()
+        shipment = unassigned_shipment(db)
         if not shipment:
             raise DocumentError("没有尚未关联申请的 FedEx 运单。")
         phone = (shipment["phone"] or "").strip()
@@ -465,17 +519,18 @@ def record_application_result(store, application_id, status, *, ein="", error=""
             if status == "成功" and application["ein"] == ein:
                 return
             raise DocumentError("该申请已经成功，无法覆盖已确认的结果。")
-        identity = db.execute("SELECT first_name,last_name FROM hissn_records WHERE sheet_id=? AND source_row=?",
+        identity = db.execute("SELECT first_name,middle_name,last_name FROM hissn_records WHERE sheet_id=? AND source_row=?",
                               (application["hissn_sheet_id"], application["hissn_source_row"])).fetchone()
-        business_name = " ".join(" ".join((identity["first_name"] or "", identity["last_name"] or "")).split()).upper()
+        business_name = confirmations.name_of(identity)
         db.execute("""UPDATE hissn_records SET application_phone=?,application_status=?,ein=?,business_name=?
             WHERE sheet_id=? AND source_row=?""", (application["phone"], status,
                 ein, business_name, application["hissn_sheet_id"], application["hissn_source_row"]))
         db.execute("UPDATE fedex_shipments SET application_status=? WHERE sheet_id=? AND source_row=?",
                    (status, application["fedex_sheet_id"], application["fedex_source_row"]))
-        db.execute("UPDATE ein_applications SET state=?,ein=?,error=?,updated=? WHERE id=?",
-                   ("succeeded" if status == "成功" else "failed", ein, error,
-                    datetime.now(timezone.utc).isoformat(timespec="seconds"), application_id))
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        db.execute("""UPDATE ein_applications SET state=?,ein=?,uncertainty_scope='',error=?,
+            last_result=?,last_error=?,last_result_at=?,updated=? WHERE id=?""",
+                   ("succeeded" if status == "成功" else "failed", ein, error, status, error, timestamp, timestamp, application_id))
 
 
 def page_bounds(number, count, size=PAGE_SIZE):
@@ -493,11 +548,70 @@ def history(store, requested_page):
         return dict(rows=[dict(r) for r in rows], count=count, page=page, pages=pages)
 
 
-def sheet_slice(db, kind, sheet_id, limit, offset):
+def identity_name_info(db, row):
+    application = db.execute("""SELECT a.state,a.error,a.submitted_at,w.state AS window_state
+        FROM ein_applications a LEFT JOIN windows w ON w.id=a.window_id
+        WHERE a.hissn_sheet_id=? AND a.hissn_source_row=?""", (row["sheet_id"], row["source_row"])).fetchone()
+    reason = ""
+    if application:
+        if application["submitted_at"] or application["state"] in ("running", "succeeded", "uncertain"):
+            reason = "申请正在执行、已经提交或结果待核对，当前只能查看姓名。"
+        elif ((application["state"] == "pending" and not application["error"])
+              or application["window_state"] not in (None, "done", "failed")):
+            reason = "申请已排队或窗口正在处理，当前只能查看姓名。"
+    return dict(sheet_id=row["sheet_id"], source_row=row["source_row"], revision=row["name_revision"],
+                **{key: row[key] or "" for key in NAME_FIELDS},
+                original={key: row["original_" + key] for key in NAME_FIELDS},
+                editable=not reason, edit_block_reason=reason)
+
+
+def identity_name(store, sheet_id, source_row):
+    with store.db() as db:
+        db.execute("BEGIN")
+        row = db.execute("SELECT * FROM hissn_records WHERE sheet_id=? AND source_row=?", (sheet_id, source_row)).fetchone()
+        if not row:
+            raise DocumentError("找不到该 HISSN 资料。")
+        return identity_name_info(db, row)
+
+
+def update_identity_name(store, sheet_id, source_row, data):
+    """Edit only unsubmitted names; never enqueue a window or overwrite originals."""
+    if set(data) != {*NAME_FIELDS, "revision"} or type(data.get("revision")) is not int or data["revision"] < 0:
+        raise DocumentError("请同时提交名、中间名、姓及当前姓名版本。")
+    names = {}
+    labels = dict(first_name="名", middle_name="中间名", last_name="姓")
+    for key in NAME_FIELDS:
+        value = data[key]
+        if (not isinstance(value, str) or len(value) > 35
+                or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+            raise DocumentError(f"{labels[key]}须为不超过 35 个字符的文字，不能包含控制字符。")
+        names[key] = " ".join(value.split())
+        if not names[key] and key != "middle_name":
+            raise DocumentError(f"{labels[key]}不能为空。")
+    with store.db(True) as db:
+        row = db.execute("SELECT * FROM hissn_records WHERE sheet_id=? AND source_row=?", (sheet_id, source_row)).fetchone()
+        if not row:
+            raise DocumentError("找不到该 HISSN 资料。")
+        info = identity_name_info(db, row)
+        if not info["editable"]:
+            raise NameConflict(info["edit_block_reason"])
+        if row["name_revision"] != data["revision"]:
+            raise NameConflict("姓名已在其他页面修改，请关闭后重新打开核对。")
+        if any(names[key] != (row[key] or "") for key in NAME_FIELDS):
+            db.execute("""UPDATE hissn_records SET first_name=?,middle_name=?,last_name=?,name_revision=name_revision+1
+                WHERE sheet_id=? AND source_row=?""", (*(names[key] for key in NAME_FIELDS), sheet_id, source_row))
+        updated = db.execute("SELECT * FROM hissn_records WHERE sheet_id=? AND source_row=?", (sheet_id, source_row)).fetchone()
+        return identity_name_info(db, updated)
+
+
+def sheet_slice(db, kind, sheet_id, limit, offset, directory):
     columns = [dict(c) for c in db.execute("""SELECT field_key,header FROM document_columns
         WHERE sheet_id=? ORDER BY position""", (sheet_id,))]
+    if kind == "hissn" and not any(c["field_key"] == "middle_name" for c in columns):
+        first = next(i for i, c in enumerate(columns) if c["field_key"] == "first_name")
+        columns.insert(first + 1, dict(field_key="middle_name", header="中间名"))
     columns.extend(dict(field_key=key, header=label) for key, label, _ in APPLICATION_COLUMNS[kind])
-    rows, row_numbers = [], []
+    rows, row_numbers, identities = [], [], {}
     for row in db.execute(f"SELECT * FROM {TABLES[kind]} WHERE sheet_id=? ORDER BY source_row LIMIT ? OFFSET ?",
                           (sheet_id, limit, offset)):
         values = dict(row)
@@ -509,17 +623,27 @@ def sheet_slice(db, kind, sheet_id, limit, offset):
             values[key] = row[key] or None
         rows.append([values.get(c["field_key"]) for c in columns])
         row_numbers.append(row["source_row"])
+        if kind == "hissn":
+            identities[str(row["source_row"])] = identity_name_info(db, row)
     source_column = "fedex" if kind == "fedex" else "hissn"
     applications = {}
     for application in db.execute(f"""SELECT a.id,a.{source_column}_source_row AS source_row,
-        a.state,a.step,a.error,a.ein,a.confirmation_path,a.submitted_at,w.profile_no,
-        h.first_name,h.last_name FROM ein_applications a
+        a.state,a.step,a.error,a.ein,a.confirmation_path,a.confirmation_sha256,a.confirmation_size,
+        a.download_job_state,a.uncertainty_scope,a.last_result,a.last_error,a.last_result_at,a.submitted_at,w.profile_no,
+        h.first_name,h.middle_name,h.last_name FROM ein_applications a
         JOIN hissn_records h ON h.sheet_id=a.hissn_sheet_id AND h.source_row=a.hissn_source_row
         LEFT JOIN windows w ON w.id=a.window_id
         WHERE a.{source_column}_sheet_id=?""", (sheet_id,)):
         if application["source_row"] in row_numbers:
-            applications[str(application["source_row"])] = dict(application)
-    return dict(sheet_id=sheet_id, columns=columns, rows=rows, row_numbers=row_numbers, applications=applications)
+            upload = db.execute("SELECT * FROM confirmation_uploads WHERE application_id=?", (application["id"],)).fetchone()
+            local, remote = confirmations.availability(directory, application, upload)
+            shown = dict(application)
+            shown.update(confirmation_available=local or remote, confirmation_local_available=local,
+                         confirmation_storage_state=upload["state"] if upload else "",
+                         confirmation_storage_error=upload["error"] if upload else "")
+            applications[str(application["source_row"])] = shown
+    return dict(sheet_id=sheet_id, columns=columns, rows=rows, row_numbers=row_numbers, applications=applications,
+                identities=identities)
 
 
 def document_data(store, kind, requested_page, size=PAGE_SIZE):
@@ -542,7 +666,7 @@ def document_data(store, kind, requested_page, size=PAGE_SIZE):
                 continue
             take = min(remaining, sheet["row_count"] - offset)
             groups.append(dict(filename=sheet["filename"], name=sheet["name"], header_row=sheet["header_row"],
-                               **sheet_slice(db, kind, sheet["id"], take, offset)))
+                               **sheet_slice(db, kind, sheet["id"], take, offset, store.path.parent)))
             remaining -= take
             if not remaining:
                 break
@@ -561,7 +685,7 @@ def preview(store, import_id, requested_sheet, requested_page):
         if not sheet:
             raise DocumentError("找不到该工作表。")
         page, pages = page_bounds(requested_page, sheet["row_count"])
-        data = sheet_slice(db, item["kind"], sheet["id"], PAGE_SIZE, (page - 1) * PAGE_SIZE)
+        data = sheet_slice(db, item["kind"], sheet["id"], PAGE_SIZE, (page - 1) * PAGE_SIZE, store.path.parent)
         return dict(item=dict(item), sheets=sheets, sheet_id=sheet["id"], columns=data["columns"], rows=data["rows"],
-                    row_numbers=data["row_numbers"], applications=data["applications"],
+                    row_numbers=data["row_numbers"], applications=data["applications"], identities=data["identities"],
                     page=page, pages=pages, page_size=PAGE_SIZE)

@@ -16,6 +16,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 from adspower import AdsError, Worker
 import documents
 import ein
+import confirmations
 from workspace import Conflict, HOME, Invalid, Store
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -72,15 +73,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, store.overview())
             if path.path == "/api/applications/defaults":
                 return self.respond(200, ein.DEFAULTS)
+            if path.path == "/api/confirmation-storage":
+                return self.respond(200, confirmations.settings(store))
             match = re.fullmatch(r"/api/applications/([0-9]{1,18})/confirmation", path.path)
             if match:
-                file = ein.confirmation_file(store, int(match[1]))
-                return self.respond(200, file.read_bytes(), "application/pdf")
+                try:
+                    content = confirmations.read_confirmation(store, int(match[1]))
+                except confirmations.ConfirmationError as exc:
+                    raise documents.DocumentError(str(exc)) from None
+                return self.respond(200, content, "application/pdf")
             match = re.fullmatch(r"/api/data/(fedex|hissn)", path.path)
             if match:
                 params = parse_qs(path.query)
                 return self.respond(200, documents.document_data(store, match[1], number_param(params, "page"),
                     number_param(params, "size", documents.PAGE_SIZE)))
+            match = re.fullmatch(r"/api/data/hissn/([0-9]{1,18})/([0-9]{1,18})/name", path.path)
+            if match:
+                return self.respond(200, documents.identity_name(store, int(match[1]), int(match[2])))
             if path.path == "/api/imports":
                 return self.respond(200, documents.history(store, number_param(parse_qs(path.query), "page")))
             match = re.fullmatch(r"/api/imports/([0-9]{1,18})", path.path)
@@ -132,6 +141,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise Invalid("JSON 数据无效。") from None
             if not isinstance(data, dict):
                 raise Invalid("请求须为 JSON 对象。")
+            match = re.fullmatch(r"/api/data/hissn/([0-9]{1,18})/([0-9]{1,18})/name", path.path)
+            if match:
+                return self.respond(200, documents.update_identity_name(store, int(match[1]), int(match[2]), data))
             if path.path == "/api/settings":
                 store.configure(data)
                 return self.respond(200, store.overview())
@@ -139,6 +151,24 @@ class Handler(BaseHTTPRequestHandler):
                 result = ein.queue_batch(store, data)
                 worker.signal.set()
                 return self.respond(202, result)
+            if path.path == "/api/confirmation-storage":
+                endpoint, token = data.get("endpoint", ""), data.get("token", "")
+                if not isinstance(endpoint, str) or not isinstance(token, str) or len(endpoint) > 4096:
+                    raise Invalid("确认信服务器配置无效。")
+                try:
+                    confirmations.configure(store, endpoint, token, data.get("clear_token") is True)
+                except confirmations.ConfirmationError as exc:
+                    raise Invalid(str(exc)) from None
+                worker.signal.set()
+                return self.respond(200, confirmations.settings(store))
+            match = re.fullmatch(r"/api/applications/([0-9]{1,18})/upload", path.path)
+            if match:
+                try:
+                    confirmations.queue_upload(store, int(match[1]))
+                except (confirmations.ConfirmationError, OSError) as exc:
+                    raise documents.DocumentError(str(exc)) from None
+                worker.signal.set()
+                return self.respond(202, {"id": int(match[1])})
             match = re.fullmatch(r"/api/applications/([0-9]{1,18})/download", path.path)
             if match:
                 ein.queue_download(store, int(match[1]))
@@ -158,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
     def dispatch(self):
         try:
             self.route()
-        except Conflict as exc:
+        except (Conflict, documents.NameConflict) as exc:
             self.respond(409, {"error": str(exc)})
         except (Invalid, documents.DocumentError) as exc:
             self.respond(400, {"error": str(exc)})

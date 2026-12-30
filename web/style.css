@@ -1553,6 +1553,10 @@ dd {
 .data-page::-webkit-inner-spin-button { appearance: none; }
 .ein-actions { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .ein-defaults { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.identity-name-edit { display: block; margin-top: 6px; }
+.original-name { display: grid; grid-template-columns: 65px minmax(0, 1fr); gap: 9px 12px; margin: 14px 0 0; font-size: 13px; }
+.original-name dt { color: var(--muted); }
+.original-name dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .data-scroll .select-cell { position: sticky; left: 0; min-width: 44px; width: 44px; padding: 10px 12px; background: #f8faf6; z-index: 2; }
 .data-scroll th.select-cell { z-index: 4; background: #eff3ed; }
 .selectable-table .source-row { left: 44px; }

@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS windows_state_id ON windows(state, id);
 """
 PUBLIC = """id,name,session,host,port,username,protocol,url,profile_id,profile_no,
             state,error,created,updated,group_id"""
-STATES = ("queued", "checking", "creating", "starting", "done", "failed", "uncertain", "matching")
+STATES = ("queued", "checking", "creating", "starting", "waiting_kernel", "done", "failed", "uncertain", "matching")
 
 
 class Invalid(ValueError):
@@ -237,11 +237,19 @@ class Store:
                 raise Conflict("此任务目前无法重试，请刷新记录。")
             state = "matching" if row[0] == "uncertain" else "queued"
             db.execute("UPDATE windows SET state=?,error='',updated=? WHERE id=?", (state, now(), job_id))
+            app = db.execute("SELECT * FROM ein_applications WHERE window_id=?", (job_id,)).fetchone()
+            if app and app["state"] == "failed" and not app["submitted_at"]:
+                db.execute("""UPDATE ein_applications SET state='pending',error='',step='排队中',updated=?
+                    WHERE id=?""", (now(), app["id"]))
+                db.execute("UPDATE hissn_records SET application_status='' WHERE sheet_id=? AND source_row=?",
+                           (app["hissn_sheet_id"], app["hissn_source_row"]))
+                db.execute("UPDATE fedex_shipments SET application_status='' WHERE sheet_id=? AND source_row=?",
+                           (app["fedex_sheet_id"], app["fedex_source_row"]))
 
     def recover(self):
         with self.db(True) as db:
             db.execute("""UPDATE ein_applications SET state='uncertain',error='提交后服务中断，请核对官网结果。',
-                updated=? WHERE state='running' AND submitted_at<>''""", (now(),))
+                uncertainty_scope='submission',updated=? WHERE state='running' AND submitted_at<>''""", (now(),))
             db.execute("""UPDATE ein_applications SET state='pending',error='执行中断，可在原关联上继续。',
                 updated=? WHERE state='running'""", (now(),))
             db.execute("""UPDATE ein_applications SET error='服务重启时确认信尚未保存，可在原窗口补下载。',
@@ -249,7 +257,14 @@ class Store:
                 AND window_id IN (SELECT id FROM windows WHERE state IN ('done','failed'))""", (now(),))
             db.execute("""UPDATE windows SET state='uncertain',error='服务在创建过程中中断，请核对已有环境。',
                        updated=? WHERE state='creating'""", (now(),))
-            db.execute("UPDATE windows SET state='queued',updated=? WHERE state IN ('checking','starting')", (now(),))
+            db.execute("""UPDATE ein_applications SET state='uncertain',uncertainty_scope='environment',
+                error='环境创建结果待核对，请核对同名环境。',updated=? WHERE state='pending' AND submitted_at=''
+                AND window_id IN (SELECT id FROM windows WHERE state='uncertain')""", (now(),))
+            db.execute("""UPDATE ein_applications SET download_job_state='',error='确认信下载中断，可在原窗口补下载。',
+                updated=? WHERE download_job_state='running'""", (now(),))
+            db.execute("""UPDATE confirmation_uploads SET state='failed',next_retry=0,
+                error='上传中断，将使用同一文件标识重试。',updated=? WHERE state='uploading'""", (now(),))
+            db.execute("UPDATE windows SET state='queued',updated=? WHERE state IN ('checking','starting','waiting_kernel')", (now(),))
 
     def claim(self):
         with self.db(True) as db:

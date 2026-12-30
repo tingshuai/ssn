@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from adspower import AdsError, Indeterminate, Worker, open_start_page
+from adspower import AdsError, Client, Indeterminate, KernelInstalling, Worker, open_start_page
 from workspace import Conflict, Invalid, Store, parse_proxy
 
 
@@ -84,6 +84,52 @@ class WorkflowTests(unittest.TestCase):
         self.worker.execute(self.store.claim())
         self.assertEqual(self.row(jid)["state"], "done")
         self.assertEqual([c.args[1] for c in self.worker.call.call_args_list], ["/status", "/api/v2/browser-profile/start"])
+
+    def test_kernel_install_waits_and_retries_only_the_created_profile(self):
+        jid = self.reserve()
+        starts = []
+        def call(client, path, body=None, timeout=15):
+            if path.endswith('/create'):
+                return {'profile_id': 'kernel-profile', 'profile_no': '42'}
+            if path.endswith('/start'):
+                starts.append(body.copy())
+                if len(starts) == 1:
+                    raise KernelInstalling('等待内核')
+                self.assertEqual(self.row(jid)['state'], 'waiting_kernel')
+            return {}
+        self.worker.call.side_effect = call
+        with patch('adspower.time.sleep') as sleep:
+            self.worker.execute(self.store.claim())
+        self.assertEqual(self.row(jid)['state'], 'done')
+        self.assertEqual(starts, [{'profile_id': 'kernel-profile', 'last_opened_tabs': '0'}] * 2)
+        self.assertEqual(sum(c.args[1].endswith('/create') for c in self.worker.call.call_args_list), 1)
+        sleep.assert_called_once_with(10)
+
+    def test_kernel_wait_times_out_with_the_same_profile_available_for_retry(self):
+        jid = self.reserve()
+        clock = [0]
+        def call(client, path, body=None, timeout=15):
+            if path.endswith('/create'):
+                return {'profile_id': 'kernel-profile', 'profile_no': '42'}
+            if path.endswith('/start'):
+                raise KernelInstalling('等待内核')
+            return {}
+        self.worker.call.side_effect = call
+        with patch('adspower.KERNEL_WAIT_SECONDS', 2), patch('adspower.KERNEL_POLL_SECONDS', 1), \
+                patch('adspower.time.monotonic', side_effect=lambda: clock[0]), \
+                patch('adspower.time.sleep', side_effect=lambda seconds: clock.__setitem__(0, clock[0] + seconds)):
+            self.worker.execute(self.store.claim())
+        job = self.row(jid)
+        self.assertEqual((job['state'], job['profile_id']), ('failed', 'kernel-profile'))
+        self.assertIn('等待超时', job['error'])
+        self.store.retry(jid)
+        self.assertEqual(self.store.claim()['profile_id'], 'kernel-profile')
+
+    def test_restart_requeues_a_kernel_wait_without_losing_the_profile(self):
+        jid = self.reserve()
+        self.store.mark(jid, 'waiting_kernel', profile_id='kernel-profile', profile_no='42')
+        self.store.recover()
+        self.assertEqual((self.row(jid)['state'], self.row(jid)['profile_id']), ('queued', 'kernel-profile'))
 
     def test_ambiguous_create_recovers_by_exact_name(self):
         jid = self.reserve()
@@ -182,6 +228,19 @@ class WorkflowTests(unittest.TestCase):
         self.store.recover()
         self.assertEqual(self.row(jid)["state"], "uncertain")
         self.assertIsNone(self.store.claim())
+
+
+class KernelResponseTests(unittest.TestCase):
+    def test_pending_installation_is_distinguished_from_install_failure(self):
+        for message, expected in [('SunBrowser 157 is being installed', KernelInstalling),
+                                  ('Browser kernel is downloading', KernelInstalling),
+                                  ('浏览器内核正在下载', KernelInstalling),
+                                  ('Failed installing browser kernel', AdsError)]:
+            with self.subTest(message=message), patch('adspower.build_opener') as opener:
+                opener.return_value.open.return_value = io.BytesIO(json.dumps({'code': -1, 'msg': message}).encode())
+                with self.assertRaises(expected) as caught:
+                    Client(50325, '').call('/api/v2/browser-profile/start', {'profile_id': 'test'})
+                self.assertIs(type(caught.exception), expected)
 
 
 class ProxyFormatTests(unittest.TestCase):

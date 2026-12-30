@@ -77,10 +77,10 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(result["row_count"], 26)
         first = preview(self.store, result["id"], None, 2)
         self.assertEqual(len(first["rows"]), 5)
-        self.assertEqual(first["rows"][0][6:8], ["***-**-0101", "2001-05-02"])
+        self.assertEqual(first["rows"][0][7:9], ["***-**-0101", "2001-05-02"])
         self.assertEqual(len(first["sheets"]), 2)
         second = preview(self.store, result["id"], first["sheets"][1]["id"], 1)
-        self.assertEqual(second["rows"][0][6:8], ["***-**-0202", "12/8/69"])
+        self.assertEqual(second["rows"][0][7:9], ["***-**-0202", "12/8/69"])
         self.assertNotIn(data[6], str(first))
         with self.store.db() as db:
             self.assertEqual(db.execute("SELECT ssn FROM hissn_records ORDER BY sheet_id DESC LIMIT 1").fetchone()[0],
@@ -105,8 +105,8 @@ class ImportTests(unittest.TestCase):
         data = preview(self.store, result["id"], None, 1)
         self.assertEqual(result["row_count"], 2)
         self.assertEqual(data["sheets"][0]["header_row"], 0)
-        self.assertEqual(data["rows"][0][5:8], ["00123", "***-**-0101", "2001-05-02"])
-        self.assertEqual(data["rows"][1][7], "12/8/69")
+        self.assertEqual(data["rows"][0][6:9], ["00123", "***-**-0101", "2001-05-02"])
+        self.assertEqual(data["rows"][1][8], "12/8/69")
         with self.store.db() as db:
             self.assertEqual([r[0] for r in db.execute("SELECT source_row FROM hissn_records")], [1, 2])
         book.active["G1"] = "SSN"
@@ -135,9 +135,9 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(first["counts"], {"fedex": 1, "hissn": 6})
         self.assertEqual([len(g["rows"]) for g in first["groups"]], [2, 1, 2])
         self.assertEqual([r[0] for g in first["groups"] for r in g["rows"]], ["4", "5", "6", "1", "2"])
-        self.assertEqual(first["groups"][1]["columns"][8]["header"], "备注")
-        self.assertEqual(first["groups"][1]["rows"][0][8], "附加值")
-        self.assertEqual(first["groups"][0]["rows"][0][6], "***-**-0101")
+        self.assertEqual(first["groups"][1]["columns"][9]["header"], "备注")
+        self.assertEqual(first["groups"][1]["rows"][0][9], "附加值")
+        self.assertEqual(first["groups"][0]["rows"][0][7], "***-**-0101")
         self.assertNotIn("000-00-0101", str(first))
         last = document_data(self.store, "hissn", 99, 5)
         self.assertEqual((last["page"], last["pages"], last["groups"][0]["row_numbers"]), (2, 2, [4]))
@@ -163,7 +163,7 @@ class ImportTests(unittest.TestCase):
         self.assertEqual([c["field_key"] for c in shown["columns"][-5:]],
                          ["application_phone", "application_status", "ein", "business_name", "confirmation_file"])
         self.assertEqual(shown["rows"][0][-5:], [None] * 5)
-        self.assertEqual(shown["rows"][0][6], "***-**-0101")
+        self.assertEqual(shown["rows"][0][7], "***-**-0101")
         with reopened.db() as db:
             self.assertEqual(db.execute("SELECT ssn FROM hissn_records").fetchone()[0], "000-00-0101")
         Store(self.store.path.parent)
@@ -214,7 +214,7 @@ class ImportTests(unittest.TestCase):
             record_application_result(self.store, pair["id"], "失败", error="不得覆盖成功结果")
         hissn = document_data(self.store, "hissn", 1)["groups"][0]["rows"][0]
         fedex = document_data(self.store, "fedex", 1)["groups"][0]["rows"][0]
-        self.assertEqual(hissn[8:12], ["000-000-0000", "成功", "00-0000000", "EXAMPLE TEST"])
+        self.assertEqual(hissn[9:13], ["000-000-0000", "成功", "00-0000000", "EXAMPLE TEST"])
         self.assertEqual((fedex[0], fedex[-1]), ("原运单状态", "成功"))
 
     def test_missing_phone_leaves_both_records_unassociated(self):

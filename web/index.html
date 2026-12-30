@@ -287,7 +287,7 @@
             <a class="data-import-link" href="#imports">导入文档 <span aria-hidden="true">›</span></a>
           </div>
           <div id="ein-actions" class="ein-actions" hidden>
-            <span id="ein-selected" role="status">已选 0 条</span>
+            <span id="ein-selected" role="status">已选 0 条 HISSN 资料</span>
             <button id="ein-execute" class="button primary" disabled>执行所选申请</button>
             <button id="ein-clear" class="text-btn" disabled>清空选择</button>
           </div>
@@ -336,6 +336,7 @@
                 <option value="checking">连接中</option>
                 <option value="creating">创建中</option>
                 <option value="starting">启动中</option>
+                <option value="waiting_kernel">等待内核</option>
                 <option value="failed">失败</option>
                 <option value="uncertain">待核对</option>
                 <option value="matching">匹配中</option>
@@ -404,6 +405,37 @@
         </div>
       </footer>
     </dialog>
+    <dialog id="identity-name-dialog" aria-labelledby="identity-name-title">
+      <form id="identity-name-form">
+        <div class="dialog-head">
+          <h2 id="identity-name-title">编辑姓名</h2>
+          <button type="button" class="close icon-btn" aria-label="关闭姓名编辑"><svg><use href="#icon-x" /></svg></button>
+        </div>
+        <div class="dialog-body">
+          <p id="identity-name-source" class="ein-defaults"></p>
+          <fieldset>
+            <legend>原始姓名 · 导入时保留</legend>
+            <dl class="original-name">
+              <dt>名</dt><dd id="identity-original-first"></dd>
+              <dt>中间名</dt><dd id="identity-original-middle"></dd>
+              <dt>姓</dt><dd id="identity-original-last"></dd>
+            </dl>
+          </fieldset>
+          <fieldset>
+            <legend>申请使用的姓名</legend>
+            <label for="identity-first-name">名（First name）</label>
+            <input id="identity-first-name" name="first_name" autocomplete="given-name" maxlength="35" required />
+            <label for="identity-middle-name">中间名（Middle name，可留空）</label>
+            <input id="identity-middle-name" name="middle_name" autocomplete="additional-name" maxlength="35" />
+            <label for="identity-last-name">姓（Last name）</label>
+            <input id="identity-last-name" name="last_name" autocomplete="family-name" maxlength="35" required />
+            <small>请按正式姓名记录填写。复合名字可完整保留在“名”中，系统不会按空格自动拆分。保存姓名不会启动申请。</small>
+          </fieldset>
+          <p id="identity-name-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="dialog-foot"><button type="button" class="button close">取消</button><button id="identity-name-save" class="button primary">保存姓名</button></div>
+      </form>
+    </dialog>
     <dialog id="ein-settings" aria-labelledby="ein-title">
       <form id="ein-form">
         <div class="dialog-head">
@@ -413,7 +445,7 @@
         <div class="dialog-body">
           <p id="ein-summary"></p>
           <p class="ein-defaults">个人独资 · 开办新业务 · 纯网络零售 · 五项问题均选 No</p>
-          <p class="ein-defaults">企业名称使用 HISSN 的名和姓，全部大写。成功后保存 EIN 和确认信。</p>
+          <p class="ein-defaults">企业名称使用 HISSN 的名、中间名（如有）和姓，全部大写。成功后保存 EIN 和确认信。</p>
           <fieldset>
             <legend>经营信息</legend>
             <label for="ein-month">开业月份</label><select id="ein-month" name="start_month">
@@ -424,10 +456,10 @@
             <label for="ein-year">开业年份</label><input id="ein-year" name="start_year" inputmode="numeric" pattern="[12][0-9]{3}" maxlength="4" required />
             <label for="ein-county">County</label><input id="ein-county" name="county" placeholder="留空时按 HISSN 邮编查询实际所在县" maxlength="100" />
             <label for="ein-role">申请人角色</label><select id="ein-role" name="role">
-              <option value="third_party">受委托第三方</option><option value="owner">经营者本人</option>
+              <option value="owner">经营者本人</option><option value="third_party">受委托第三方</option>
             </select>
           </fieldset>
-          <fieldset id="ein-designee">
+          <fieldset id="ein-designee" hidden>
             <legend>第三方代理人资料</legend>
             <label for="ein-first">名</label><input id="ein-first" name="designee_first_name" maxlength="35" />
             <label for="ein-last">姓</label><input id="ein-last" name="designee_last_name" maxlength="35" />
@@ -439,7 +471,7 @@
             <label for="ein-authorization">申请人签署的第三方授权</label><select id="ein-authorization" name="designee_authorized">
               <option value="">请选择</option><option value="yes">已取得签署授权</option><option value="no">尚未取得签署授权</option>
             </select>
-            <small>缺少的资料会记录到对应运单行，补充后可继续原关联。</small>
+            <small>缺少的资料会记录到对应 HISSN 行，补充后可继续原关联。</small>
           </fieldset>
           <p id="ein-error" class="error" role="alert" hidden></p>
         </div>
@@ -515,12 +547,32 @@
               Key</label
             >
           </fieldset>
+          <fieldset>
+            <legend>确认信服务器</legend>
+            <p>下载完成后上传到服务器，并与 HISSN 记录关联。</p>
+            <button type="button" id="configure-storage" class="button">配置确认信服务器</button>
+          </fieldset>
           <p id="form-error" class="error" role="alert" hidden></p>
         </div>
         <div class="dialog-foot">
           <button type="button" class="button close">取消</button
           ><button class="button primary" id="save">保存配置</button>
         </div>
+      </form>
+    </dialog>
+    <dialog id="storage-settings" aria-labelledby="storage-title">
+      <form id="storage-form">
+        <div class="dialog-head"><h2 id="storage-title">确认信服务器</h2><button type="button" class="close icon-btn" aria-label="关闭服务器设置">×</button></div>
+        <div class="dialog-body">
+          <label for="storage-endpoint">文件接口地址</label>
+          <input id="storage-endpoint" type="url" maxlength="4096" placeholder="https://server.example/api/confirmations" />
+          <small>服务器确定后填写。留空时保留本地文件，等待上传。</small>
+          <label for="storage-token">访问令牌</label>
+          <input id="storage-token" type="password" autocomplete="new-password" maxlength="4096" />
+          <label class="checkbox"><input id="storage-clear-token" type="checkbox" />移除已保存的令牌</label>
+          <p id="storage-error" class="error" role="alert" hidden></p>
+        </div>
+        <div class="dialog-foot"><button type="button" class="button close">取消</button><button id="storage-save" class="button primary">保存服务器设置</button></div>
       </form>
     </dialog>
     <dialog id="detail">

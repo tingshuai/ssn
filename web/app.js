@@ -6,6 +6,7 @@ const states = {
   checking: "连接中",
   creating: "创建中",
   starting: "启动中",
+  waiting_kernel: "等待内核",
   done: "已启动",
   failed: "失败",
   uncertain: "待核对",
@@ -332,6 +333,33 @@ $("#load-groups").onclick = async () => {
 $("#group-picker").onchange = (event) => {
   $("#group-id").value = event.target.value;
 };
+
+$("#configure-storage").onclick = async () => {
+  try {
+    const storage = await api("/api/confirmation-storage");
+    $("#storage-form").reset();
+    $("#storage-endpoint").value = storage.endpoint;
+    $("#storage-token").placeholder = storage.has_token ? "已保存在钥匙串，留空保留" : "按服务器要求填写";
+    $("#storage-error").hidden = true;
+    $("#storage-settings").showModal();
+  } catch (error) { toast(error.message, true); }
+};
+$("#storage-form").onsubmit = async (event) => {
+  event.preventDefault();
+  $("#storage-save").disabled = true;
+  $("#storage-error").hidden = true;
+  try {
+    await api("/api/confirmation-storage", {endpoint: $("#storage-endpoint").value.trim(),
+      token: $("#storage-token").value, clear_token: $("#storage-clear-token").checked});
+    $("#storage-settings").close();
+    toast("确认信服务器设置已保存");
+    if (view === "data") document.dispatchEvent(new Event("data:show"));
+  } catch (error) {
+    $("#storage-error").textContent = error.message;
+    $("#storage-error").hidden = false;
+  } finally { $("#storage-save").disabled = false; }
+};
+$("#storage-settings").addEventListener("close", () => { $("#storage-token").value = ""; });
 
 $("#settings-form").onsubmit = async (event) => {
   event.preventDefault();

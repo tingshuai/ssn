@@ -74,8 +74,12 @@ function renderDocumentTable(head, body, data, numbered = false) {
     const application = data.applications?.[data.row_numbers?.[i]];
     tr.append(...values.map((value, index) => {
       const cell = element("td", value ?? "—", value == null ? "null-value" : "");
-      if (data.columns[index].field_key === "confirmation_file" && value && application) {
-        const link = element("a", "打开确认信", "data-import-link");
+      if (data.columns[index].field_key === "confirmation_file" && application) {
+        if (!application.confirmation_available) {
+          cell.textContent = value ? "文件缺失，请补下载" : "—";
+          return cell;
+        }
+        const link = element("a", application.confirmation_storage_state === "stored" ? "打开服务器确认信" : "打开本地确认信", "data-import-link");
         link.href = "/api/applications/" + application.id + "/confirmation";
         link.target = "_blank";
         link.rel = "noopener";

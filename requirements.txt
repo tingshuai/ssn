@@ -3,3 +3,5 @@ et-xmlfile==2.0.0
 defusedxml==0.7.1
 xlrd==2.0.2
 websocket-client==1.8.0
+pypdf==6.21.4
+typing_extensions==4.16.0
